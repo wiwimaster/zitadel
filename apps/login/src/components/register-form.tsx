@@ -10,7 +10,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FieldValues, useForm } from "react-hook-form";
 import { Alert, AlertType } from "./alert";
-import { AuthenticationMethod, AuthenticationMethodRadio, methods } from "./authentication-method-radio";
 import { BackButton } from "./back-button";
 import { Button, ButtonVariants } from "./button";
 import { TextInput } from "./input";
@@ -59,7 +58,6 @@ export function RegisterForm({
   const t = useTranslations("register");
 
   const [loading, setLoading] = useState<boolean>(false);
-  const [selected, setSelected] = useState<AuthenticationMethod>(methods[0]);
   const [error, setError] = useState<string>("");
 
   const router = useRouter();
@@ -157,18 +155,6 @@ export function RegisterForm({
         {(legal?.tosLink || legal?.privacyPolicyLink) && (
           <PrivacyPolicyCheckboxes legal={legal} onChange={setTosAndPolicyAccepted} />
         )}
-        {/* show chooser if both methods are allowed */}
-        {loginSettings && loginSettings.allowLocalAuthentication && loginSettings.passkeysType == PasskeysType.ALLOWED && (
-          <>
-            <p className="ztdl-p mt-4 mb-6 block text-left">
-              <Translated i18nKey="selectMethod" namespace="register" />
-            </p>
-
-            <div className="pb-4">
-              <AuthenticationMethodRadio selected={selected} selectionChanged={setSelected} />
-            </div>
-          </>
-        )}
         {!loginSettings?.allowLocalAuthentication &&
           loginSettings?.passkeysType !== PasskeysType.ALLOWED &&
           (!loginSettings?.allowExternalIdp || !idpCount) && (
@@ -192,11 +178,10 @@ export function RegisterForm({
             variant={ButtonVariants.Primary}
             disabled={loading || !canSubmit}
             onClick={handleSubmit((values) => {
-              const usePasswordToContinue: boolean =
-                loginSettings?.allowLocalAuthentication && loginSettings?.passkeysType == PasskeysType.ALLOWED
-                  ? !(selected === methods[0]) // choose selection if both available
-                  : !!loginSettings?.allowLocalAuthentication; // if password is chosen
-              // set password as default if only password is allowed
+              // Always register with a password when local authentication is allowed.
+              // Passkeys are offered after the first sign-in, not during registration,
+              // to avoid half-created accounts without any authentication method.
+              const usePasswordToContinue: boolean = !!loginSettings?.allowLocalAuthentication;
               return submitAndContinue(values, usePasswordToContinue);
             })}
             data-testid="submit-button"
